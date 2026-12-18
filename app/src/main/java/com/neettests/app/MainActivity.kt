@@ -29,9 +29,26 @@ class MainActivity : Activity() {
             override fun onPageFinished(view: WebView, url: String) {
                 super.onPageFinished(view, url)
                 view.evaluateJavascript(POLL_SCRIPT, null)
+                when (intent?.getStringExtra("section")) {
+                    "progress" -> view.evaluateJavascript("document.getElementById('tb4')?.click();window.scrollTo(0,0);", null)
+                    "scores" -> view.evaluateJavascript("document.getElementById('tb3')?.click();window.scrollTo(0,0);", null)
+                    "next" -> view.evaluateJavascript("document.getElementById('tb1')?.click();document.querySelector('.t.cur')?.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('.t.cur [data-o]')?.click();", null)
+                    "home" -> view.evaluateJavascript("window.scrollTo(0,0);", null)
+                }
             }
         }
         web.loadUrl("https://neetpreptests.github.io/neet-tests/")
+    }
+    override fun onNewIntent(intent: android.content.Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val js = when (intent.getStringExtra("section")) {
+            "progress" -> "document.getElementById('tb4')?.click();window.scrollTo(0,0);"
+            "scores" -> "document.getElementById('tb3')?.click();window.scrollTo(0,0);"
+            "next" -> "document.getElementById('tb1')?.click();document.querySelector('.t.cur')?.scrollIntoView({behavior:'smooth',block:'center'});document.querySelector('.t.cur [data-o]')?.click();"
+            else -> "window.scrollTo(0,0);"
+        }
+        if (this::web.isInitialized) web.evaluateJavascript(js, null)
     }
     override fun onBackPressed() {
         if (this::web.isInitialized && web.canGoBack()) web.goBack() else super.onBackPressed()
@@ -41,19 +58,20 @@ class MainActivity : Activity() {
           (function(){
             if(window.__neetNativePoll) return; window.__neetNativePoll=true;
             function send(){try{
-              var done=JSON.parse(localStorage.getItem('neet-done')||'{}');
-              var prep=JSON.parse(localStorage.getItem('neet-prep')||'{}');
               var scores=JSON.parse(localStorage.getItem('neet-scores')||'{}');
-              var nx=document.getElementById('nx'); var wh=document.getElementById('wh');
-              var total=81, prepared=Object.keys(prep).filter(function(k){return !!prep[k]}).length;
-              var completed=Object.keys(done).filter(function(k){return !!done[k] && /^\d+$/.test(k)}).map(Number).sort(function(a,b){return a-b;});
-              var streak=0;
-              if(completed.length){var last=completed[completed.length-1]; for(var i=last;i>=0 && !!done[String(i)];i--) streak++;}
-              var next=(nx&&nx.innerText.trim())||'Open planner to load next test';
-              var date=(wh&&wh.innerText.trim())||'See planner';
-              NeetNative.update(JSON.stringify({done:completed.length,streak:streak,prepared:prepared,total:total,next:next,date:date,scores:Object.keys(scores).length}));
+              var prep=JSON.parse(localStorage.getItem('neet-prep')||'{}');
+              var keys=Object.keys(scores).filter(function(k){return /^\d+$/.test(k)&&scores[k]!==''&&Number.isFinite(Number(scores[k]))&&Number(scores[k])>=0&&Number(scores[k])<=720}).map(Number).sort(function(a,b){return a-b;});
+              var today=new Date();today=new Date(today.getFullYear(),today.getMonth(),today.getDate());var due=-1;if(window.T){for(var q=0;q<T.length;q++)if(T[q].d<=today)due=q;}var streak=0;if(due>=0&&keys.indexOf(due)!==-1){for(var i=due;i>=0&&keys.indexOf(i)!==-1;i--)streak++;}
+              var nx=document.getElementById('nx'),wh=document.getElementById('wh');
+              var current=document.querySelector('.t.cur'), next=current?current.querySelector('.ttl')?.innerText:'All tests completed';
+              var chapters=current?Array.from(current.querySelectorAll('.sub3')).map(function(x){return x.innerText.replace(/\s+/g,' ').trim()}).join(' · '):'';
+              var last=keys.length?keys[keys.length-1]:-1;
+              var prevName=last>=0?(document.querySelector('#t'+last+' .ttl')?.innerText||('Test '+(last+1))):'No scored test yet';
+              var prevScore=last>=0?String(scores[String(last)]):'—';
+              var prepared=Object.keys(prep).filter(function(k){return !!prep[k]}).length;
+              NeetNative.update(JSON.stringify({done:keys.length,streak:streak,prepared:prepared,total:81,next:next||'Open planner',date:(wh&&wh.innerText.trim())||'See planner',chapters:chapters,previous:prevName,previousScore:prevScore}));
             }catch(e){}}
-            send(); setInterval(send,4000);
+            send();setInterval(send,4000);
           })();
         """.trimIndent()
     }
@@ -67,7 +85,10 @@ class WidgetBridge(private val context: Context) {
             p.edit().putInt("done", j.optInt("done", 0)).putInt("prepared", j.optInt("prepared", 0))
                 .putInt("total", j.optInt("total", 81)).putString("next", j.optString("next", "Next test"))
                 .putString("date", j.optString("date", "Open planner"))
-                .putInt("scores", j.optInt("scores", 0)).putInt("streak", j.optInt("streak", 0)).apply()
+                .putInt("scores", j.optInt("done", 0)).putInt("streak", j.optInt("streak", 0))
+                .putString("chapters", j.optString("chapters", ""))
+                .putString("previous", j.optString("previous", "No scored test yet"))
+                .putString("previousScore", j.optString("previousScore", "—")).apply()
             updateAllWidgets(context)
         } catch (_: Exception) { }
     }
