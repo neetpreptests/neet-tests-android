@@ -1,0 +1,7 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widgetRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center_vertical" android:padding="12dp" android:background="#172033">
+ <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔥 TEST CONSISTENCY" android:textColor="#B8C5D9" android:textStyle="bold" android:textSize="12sp"/>
+ <TextView android:id="@+id/widgetValue" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0 tests" android:textColor="#FFFFFF" android:textStyle="bold" android:textSize="30sp"/>
+ <TextView android:id="@+id/widgetSub" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="CONSECUTIVE SCORED TESTS" android:textColor="#B8C5D9" android:textSize="10sp"/>
+ <TextView android:id="@+id/widgetExtra" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Previous: No scored test yet" android:textColor="#FFFFFF" android:textSize="11sp" android:maxLines="2" android:ellipsize="end" android:paddingTop="5dp"/>
+ <TextView android:id="@+id/widgetScore" android:layout_width="match_parent" android:layout_height="wrap_content" android:text="Score: — / 720" android:textColor="#B8C5D9" android:textSize="11sp"/>
+</LinearLayout>
