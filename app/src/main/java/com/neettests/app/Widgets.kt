@@ -26,7 +26,10 @@ class StreakWidget : AppWidgetProvider() {
 }
 class NextTestWidget : AppWidgetProvider() {
     override fun onUpdate(c: Context, m: AppWidgetManager, ids: IntArray) = WidgetUi.next(c, m, ids)
-    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, newOptions: android.os.Bundle) = WidgetUi.next(c, m, intArrayOf(id))
+    override fun onAppWidgetOptionsChanged(c: Context, m: AppWidgetManager, id: Int, newOptions: android.os.Bundle) {
+        WidgetUi.next(c, m, intArrayOf(id))
+        m.notifyAppWidgetViewDataChanged(id, R.id.widgetList)
+    }
     companion object { @JvmStatic fun update(c: Context, m: AppWidgetManager, ids: IntArray) = WidgetUi.next(c, m, ids) }
 }
 
@@ -55,7 +58,7 @@ object WidgetUi {
     }
     fun progress(c: Context, m: AppWidgetManager, ids: IntArray) {
         val p = c.getSharedPreferences("neet_widget_data", Context.MODE_PRIVATE)
-        val n = p.getInt("prepared", 0); val total = p.getInt("total", 81).coerceAtLeast(1)
+        val n = p.getInt("prepared", 0); val total = p.getInt("total", 96).coerceAtLeast(1)
         val pct = (n * 100 / total).coerceIn(0, 100)
         val rv = base(c, R.layout.widget_progress, "progress")
         rv.setTextViewText(R.id.widgetValue, "$pct%")
@@ -93,8 +96,12 @@ object WidgetUi {
         val rv = base(c, R.layout.widget_next, "next")
         rv.setTextViewText(R.id.widgetValue, p.getString("next", "Open planner to load next test"))
         rv.setTextViewText(R.id.widgetSub, p.getString("date", "Your next test"))
-        rv.setTextViewText(R.id.widgetExtra, p.getString("chapters", "Open planner for chapter details"))
+        val tpl = PendingIntent.getActivity(c, "next-list".hashCode(), Intent(c, MainActivity::class.java).putExtra("section", "next"), PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
         ids.forEach { id ->
+            val svc = Intent(c, ChapterListService::class.java).putExtra(AppWidgetManager.EXTRA_APPWIDGET_ID, id)
+            svc.data = android.net.Uri.parse(svc.toUri(Intent.URI_INTENT_SCHEME))
+            rv.setRemoteAdapter(R.id.widgetList, svc)
+            rv.setPendingIntentTemplate(R.id.widgetList, tpl)
             val opts = m.getAppWidgetOptions(id)
             val wide = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 150) >= 220
             val tall = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 90) >= 130

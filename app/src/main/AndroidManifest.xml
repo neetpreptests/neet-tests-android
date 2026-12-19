@@ -8,5 +8,6 @@
         <receiver android:name=".ProgressWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/progress_widget_info"/></receiver>
         <receiver android:name=".StreakWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/streak_widget_info"/></receiver>
         <receiver android:name=".NextTestWidget" android:exported="true"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/next_test_widget_info"/></receiver>
+        <service android:name=".ChapterListService" android:permission="android.permission.BIND_REMOTEVIEWS" android:exported="false"/>
     </application>
 </manifest>

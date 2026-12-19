@@ -65,11 +65,12 @@ class MainActivity : Activity() {
               var nx=document.getElementById('nx'),wh=document.getElementById('wh');
               var current=document.querySelector('.t.cur'), next=current?current.querySelector('.ttl')?.innerText:'All tests completed';
               var chapters=current?Array.from(current.querySelectorAll('.sub3')).map(function(x){return x.innerText.replace(/\s+/g,' ').trim()}).join(' · '):'';
+              var curId=current?parseInt(current.id.substring(1),10):-1;var sections=(window.neetSections&&curId>=0)?window.neetSections(curId):[];
               var last=keys.length?keys[keys.length-1]:-1;
               var prevName=last>=0?(document.querySelector('#t'+last+' .ttl')?.innerText||('Test '+(last+1))):'No scored test yet';
               var prevScore=last>=0?String(scores[String(last)]):'—';
               var prepared=Object.keys(prep).filter(function(k){return !!prep[k]}).length;
-              NeetNative.update(JSON.stringify({done:keys.length,streak:streak,prepared:prepared,total:81,next:next||'Open planner',date:(wh&&wh.innerText.trim())||'See planner',chapters:chapters,previous:prevName,previousScore:prevScore}));
+              NeetNative.update(JSON.stringify({done:keys.length,streak:streak,prepared:prepared,total:(window.TOTCH||96),sections:sections,next:next||'Open planner',date:(wh&&wh.innerText.trim())||'See planner',chapters:chapters,previous:prevName,previousScore:prevScore}));
             }catch(e){}}
             send();setInterval(send,4000);
           })();
@@ -82,14 +83,21 @@ class WidgetBridge(private val context: Context) {
         try {
             val j = JSONObject(raw)
             val p = context.getSharedPreferences("neet_widget_data", Context.MODE_PRIVATE)
-            p.edit().putInt("done", j.optInt("done", 0)).putInt("prepared", j.optInt("prepared", 0))
-                .putInt("total", j.optInt("total", 81)).putString("next", j.optString("next", "Next test"))
+            val newSections = j.optJSONArray("sections")?.toString() ?: "[]"
+            val sectionsChanged = p.getString("sections", "") != newSections
+            p.edit().putString("sections", newSections).putInt("done", j.optInt("done", 0)).putInt("prepared", j.optInt("prepared", 0))
+                .putInt("total", j.optInt("total", 96)).putString("next", j.optString("next", "Next test"))
                 .putString("date", j.optString("date", "Open planner"))
                 .putInt("scores", j.optInt("done", 0)).putInt("streak", j.optInt("streak", 0))
                 .putString("chapters", j.optString("chapters", ""))
                 .putString("previous", j.optString("previous", "No scored test yet"))
                 .putString("previousScore", j.optString("previousScore", "—")).apply()
             updateAllWidgets(context)
+            if (sectionsChanged) {
+                val mgr = AppWidgetManager.getInstance(context)
+                val nIds = mgr.getAppWidgetIds(ComponentName(context, NextTestWidget::class.java))
+                if (nIds.isNotEmpty()) mgr.notifyAppWidgetViewDataChanged(nIds, R.id.widgetList)
+            }
         } catch (_: Exception) { }
     }
 }
